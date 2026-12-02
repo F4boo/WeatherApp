@@ -2,31 +2,49 @@
 package com.weatherapp.viewmodel
 
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import com.google.android.gms.maps.model.LatLng
 import com.weatherapp.api.WeatherService
+import com.weatherapp.api.toWeather
+import com.weatherapp.api.toForecast
 import com.weatherapp.db.fb.FBDatabase
 import com.weatherapp.db.fb.FBCity
 import com.weatherapp.db.fb.FBUser
 import com.weatherapp.db.fb.toFBCity
 import com.weatherapp.model.City
 import com.weatherapp.model.User
+import com.weatherapp.model.Weather
+import com.weatherapp.model.Forecast
+import com.weatherapp.ui.nav.Route
 
 class MainViewModel(
     private val db: FBDatabase,
     private val service: WeatherService
 ) : ViewModel(), FBDatabase.Listener {
 
-    private val _cities = mutableStateListOf<City>()
+    private val _cities = mutableStateMapOf<String, City>()
 
-    val cities
-        get() = _cities.toList()
+    val cities: List<City>
+        get() = _cities.values.toList().sortedBy { it.name }
+
+    private val _weather = mutableStateMapOf<String, Weather>()
+
+    private val _forecast = mutableStateMapOf<String, List<Forecast>>()
 
     private val _user = mutableStateOf<User?>(null)
 
     val user: User?
         get() = _user.value
+
+    // Cidade selecionada
+    private val _city = mutableStateOf<String?>(null)
+
+    var city: String?
+        get() = _city.value
+        set(value) {
+            _city.value = value
+        }
 
     init {
         db.setListener(this)
@@ -60,6 +78,36 @@ class MainViewModel(
         }
     }
 
+    fun weather(name: String): Weather {
+        return _weather.getOrPut(name) {
+            loadWeather(name)
+            Weather.LOADING
+        }
+    }
+
+    private fun loadWeather(name: String) {
+        service.getWeather(name) { apiWeather ->
+            apiWeather?.let {
+                _weather[name] = it.toWeather()
+            }
+        }
+    }
+
+    fun forecast(name: String): List<Forecast> {
+        return _forecast.getOrPut(name) {
+            loadForecast(name)
+            emptyList()
+        }
+    }
+
+    private fun loadForecast(name: String) {
+        service.getForecast(name) { apiForecast ->
+            apiForecast?.toForecast()?.let {
+                _forecast[name] = it
+            }
+        }
+    }
+
     override fun onUserLoaded(user: FBUser) {
         _user.value = user.toUser()
     }
@@ -68,13 +116,25 @@ class MainViewModel(
     }
 
     override fun onCityAdded(city: FBCity) {
-        _cities.add(city.toCity())
+        val convertedCity = city.toCity()
+        _cities[convertedCity.name] = convertedCity
     }
 
     override fun onCityUpdated(city: FBCity) {
+        val convertedCity = city.toCity()
+        _cities.remove(convertedCity.name)
+        _cities[convertedCity.name] = convertedCity
     }
 
     override fun onCityRemoved(city: FBCity) {
-        _cities.removeAll { it.name == city.name }
+        _cities.remove(city.name)
     }
+
+    private var _page = mutableStateOf<Route>(Route.Home)
+
+    var page: Route
+        get() = _page.value
+        set(tmp) {
+            _page.value = tmp
+        }
 }

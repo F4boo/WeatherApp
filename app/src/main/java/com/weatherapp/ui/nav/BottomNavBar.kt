@@ -1,3 +1,4 @@
+
 package com.weatherapp.ui.nav
 
 import androidx.compose.material3.Icon
@@ -5,23 +6,18 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
+import com.weatherapp.viewmodel.MainViewModel
 
 @Composable
 fun BottomNavBar(
+    viewModel: MainViewModel,
     navController: NavHostController,
     items: List<BottomNavItem>
 ) {
-    NavigationBar(
-        contentColor = Color.Black
-    ) {
-        val navBackStackEntry by navController.currentBackStackEntryAsState()
-        val currentDestination = navBackStackEntry?.destination
-
+    NavigationBar(contentColor = Color.Black) {
         items.forEach { item ->
             NavigationBarItem(
                 icon = {
@@ -37,21 +33,11 @@ fun BottomNavBar(
                     )
                 },
                 alwaysShowLabel = true,
-                selected = currentDestination?.route ==
-                        item.route::class.qualifiedName,
+                selected = viewModel.page == item.route,
                 onClick = {
-                    navController.navigate(item.route) {
-                        // Volta a pilha de navegação até a HomePage.
-                        popUpTo(navController.graph.startDestinationId) {
-                            saveState = true
-                        }
-
-                        restoreState = true
-                        launchSingleTop = true
-                    }
+                    viewModel.page = item.route
                 }
             )
         }
     }
 }
-

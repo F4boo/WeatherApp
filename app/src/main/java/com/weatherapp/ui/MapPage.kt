@@ -18,6 +18,7 @@ import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import com.weatherapp.model.Weather
 import com.weatherapp.viewmodel.MainViewModel
 
 @Composable
@@ -27,7 +28,6 @@ fun MapPage(
 ) {
     val context = LocalContext.current
 
-    // Verifica se a permissão de localização precisa foi concedida
     val hasLocationPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
@@ -37,20 +37,16 @@ fun MapPage(
         )
     }
 
-    // Estado da câmera do mapa
     val camPosState = rememberCameraPositionState()
 
-    // Marcador fixo: Recife
     val recife = remember {
         MarkerState(position = LatLng(-8.05, -34.9))
     }
 
-    // Marcador fixo: Caruaru
     val caruaru = remember {
         MarkerState(position = LatLng(-8.27, -35.98))
     }
 
-    // Marcador fixo: João Pessoa
     val joaoPessoa = remember {
         MarkerState(position = LatLng(-7.12, -34.84))
     }
@@ -68,25 +64,28 @@ fun MapPage(
         ),
 
         onMapClick = { coordenadas ->
-
-            // Consulta a WeatherAPI para descobrir o nome da cidade
             viewModel.addCity(coordenadas)
         }
-
     ) {
         // Marcadores das cidades adicionadas pelo usuário
         viewModel.cities.forEach { city ->
             val location = city.location
 
             if (location != null) {
-                val markerState = remember {
+                val markerState = remember(city.name) {
                     MarkerState(position = location)
                 }
+
+                val weather = viewModel.weather(city.name)
 
                 Marker(
                     state = markerState,
                     title = city.name,
-                    snippet = "$location"
+                    snippet = if (weather == Weather.LOADING) {
+                        "Carregando clima..."
+                    } else {
+                        weather.desc
+                    }
                 )
             }
         }
@@ -122,3 +121,4 @@ fun MapPage(
         )
     }
 }
+

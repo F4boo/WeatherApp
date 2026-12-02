@@ -1,3 +1,4 @@
+
 package com.weatherapp.db.fb
 
 import com.google.android.gms.maps.model.LatLng
@@ -13,7 +14,10 @@ class FBCity {
             if (lat != null && lng != null) LatLng(lat!!, lng!!)
             else null
 
-        return City(name!!, weather = null, location = latlng)
+        return City(
+            name = name!!,
+            location = latlng
+        )
     }
 }
 

@@ -1,3 +1,4 @@
+
 package com.weatherapp.ui
 
 import android.app.Activity
@@ -24,15 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weatherapp.model.City
-import android.widget.Toast
+import com.weatherapp.model.Weather
 import com.weatherapp.viewmodel.MainViewModel
-
+import com.weatherapp.ui.nav.Route
 
 @Composable
 fun ListPage(
     modifier: Modifier = Modifier,
     viewModel: MainViewModel
-){
+) {
     val cityList = viewModel.cities
     val activity = LocalActivity.current as Activity
 
@@ -44,25 +45,23 @@ fun ListPage(
         items(cityList, key = { it.name }) { city ->
             CityItem(
                 city = city,
+                weather = viewModel.weather(city.name),
                 onClose = {
                     viewModel.remove(city)
                 },
                 onClick = {
-                    Toast.makeText(
-                        activity,
-                        "Cidade selecionada: ${city.name}",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    viewModel.city = city.name
+                    viewModel.page = Route.Home
                 }
             )
         }
     }
-
 }
 
 @Composable
 fun CityItem(
     city: City,
+    weather: Weather,
     onClick: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
@@ -81,16 +80,18 @@ fun CityItem(
 
         Spacer(modifier = Modifier.size(12.dp))
 
-        Column(modifier = modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                modifier = Modifier,
                 text = city.name,
                 fontSize = 24.sp
             )
 
             Text(
-                modifier = Modifier,
-                text = city.weather ?: "Carregando clima...",
+                text = if (weather == Weather.LOADING) {
+                    "Carregando clima..."
+                } else {
+                    weather.desc
+                },
                 fontSize = 16.sp
             )
         }
