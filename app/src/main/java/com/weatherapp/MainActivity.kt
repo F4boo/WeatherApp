@@ -29,9 +29,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import com.weatherapp.api.WeatherService
 import com.weatherapp.db.fb.FBDatabase
 import com.weatherapp.theme.WeatherAppTheme
 import com.weatherapp.ui.CityDialog
+import com.weatherapp.ui.CityDialogViewModel
+import com.weatherapp.ui.CityDialogViewModelFactory
 import com.weatherapp.ui.nav.BottomNavBar
 import com.weatherapp.ui.nav.BottomNavItem
 import com.weatherapp.ui.nav.MainNavHost
@@ -47,9 +50,14 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val fbDB = remember { FBDatabase() }
+            val service = remember { WeatherService() }
 
             val viewModel: MainViewModel = viewModel(
-                factory = MainViewModelFactory(fbDB)
+                factory = MainViewModelFactory(fbDB, service)
+            )
+
+            val dialogViewModel: CityDialogViewModel = viewModel(
+                factory = CityDialogViewModelFactory(service)
             )
 
             val navController = rememberNavController()
@@ -75,10 +83,11 @@ class MainActivity : ComponentActivity() {
                         },
                         onConfirm = { city ->
                             if (city.isNotBlank()) {
-                                viewModel.add(city.trim())
+                                viewModel.addCity(city.trim())
                             }
                             showDialog = false
-                        }
+                        },
+                        viewModel = dialogViewModel
                     )
                 }
 
@@ -117,7 +126,10 @@ class MainActivity : ComponentActivity() {
                     floatingActionButton = {
                         if (showButton) {
                             FloatingActionButton(
-                                onClick = { showDialog = true }
+                                onClick = {
+                                    dialogViewModel.clearQuery()
+                                    showDialog = true
+                                }
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Add,

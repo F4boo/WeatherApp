@@ -1,3 +1,4 @@
+
 package com.weatherapp.ui
 
 import android.content.pm.PackageManager
@@ -18,7 +19,6 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.weatherapp.viewmodel.MainViewModel
-import java.util.Locale
 
 @Composable
 fun MapPage(
@@ -59,35 +59,20 @@ fun MapPage(
         modifier = modifier.fillMaxSize(),
         cameraPositionState = camPosState,
 
-        // Habilita a localização do usuário quando há permissão
         properties = MapProperties(
             isMyLocationEnabled = hasLocationPermission
         ),
 
-        // Exibe o botão para centralizar na localização atual
         uiSettings = MapUiSettings(
             myLocationButtonEnabled = true
         ),
 
         onMapClick = { coordenadas ->
-            val lat = String.format(
-                Locale.US,
-                "%.2f",
-                coordenadas.latitude
-            )
 
-            val lng = String.format(
-                Locale.US,
-                "%.2f",
-                coordenadas.longitude
-            )
-
-            // Adiciona a cidade ao ViewModel
-            viewModel.add(
-                name = "Cidade@$lat:$lng",
-                location = coordenadas
-            )
+            // Consulta a WeatherAPI para descobrir o nome da cidade
+            viewModel.addCity(coordenadas)
         }
+
     ) {
         // Marcadores das cidades adicionadas pelo usuário
         viewModel.cities.forEach { city ->

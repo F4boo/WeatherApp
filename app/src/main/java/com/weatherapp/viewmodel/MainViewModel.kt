@@ -1,9 +1,11 @@
+
 package com.weatherapp.viewmodel
 
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.toMutableStateList
+import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import com.google.android.gms.maps.model.LatLng
+import com.weatherapp.api.WeatherService
 import com.weatherapp.db.fb.FBDatabase
 import com.weatherapp.db.fb.FBCity
 import com.weatherapp.db.fb.FBUser
@@ -12,10 +14,11 @@ import com.weatherapp.model.City
 import com.weatherapp.model.User
 
 class MainViewModel(
-    private val db: FBDatabase
+    private val db: FBDatabase,
+    private val service: WeatherService
 ) : ViewModel(), FBDatabase.Listener {
 
-    private val _cities = getCities().toMutableStateList()
+    private val _cities = mutableStateListOf<City>()
 
     val cities
         get() = _cities.toList()
@@ -33,8 +36,28 @@ class MainViewModel(
         db.remove(city.toFBCity())
     }
 
-    fun add(name: String, location: LatLng? = null) {
-        db.add(City(name = name, location = location).toFBCity())
+    fun addCity(name: String) {
+        service.getLocation(name) { lat, lng ->
+            if (lat != null && lng != null) {
+                val city = City(
+                    name = name,
+                    location = LatLng(lat, lng)
+                )
+                db.add(city.toFBCity())
+            }
+        }
+    }
+
+    fun addCity(location: LatLng) {
+        service.getName(location.latitude, location.longitude) { name ->
+            if (name != null) {
+                val city = City(
+                    name = name,
+                    location = location
+                )
+                db.add(city.toFBCity())
+            }
+        }
     }
 
     override fun onUserLoaded(user: FBUser) {
@@ -52,10 +75,6 @@ class MainViewModel(
     }
 
     override fun onCityRemoved(city: FBCity) {
-        _cities.remove(city.toCity())
+        _cities.removeAll { it.name == city.name }
     }
-}
-
-private fun getCities() = List(20) { i ->
-    City(name = "Cidade $i", weather = "Carregando clima...")
 }
