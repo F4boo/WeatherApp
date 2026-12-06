@@ -16,11 +16,13 @@ import com.weatherapp.model.City
 import com.weatherapp.model.User
 import com.weatherapp.model.Weather
 import com.weatherapp.model.Forecast
+import com.weatherapp.monitor.ForecastMonitor
 import com.weatherapp.ui.nav.Route
 
 class MainViewModel(
     private val db: FBDatabase,
-    private val service: WeatherService
+    private val service: WeatherService,
+    private val monitor: ForecastMonitor
 ) : ViewModel(), FBDatabase.Listener {
 
     private val _cities = mutableStateMapOf<String, City>()
@@ -52,6 +54,10 @@ class MainViewModel(
 
     fun remove(city: City) {
         db.remove(city.toFBCity())
+    }
+
+    fun update(city: City) {
+        db.update(city.toFBCity())
     }
 
     fun addCity(name: String) {
@@ -124,21 +130,25 @@ class MainViewModel(
     }
 
     override fun onUserSignOut() {
+        monitor.cancelAll()
     }
 
     override fun onCityAdded(city: FBCity) {
         val convertedCity = city.toCity()
         _cities[convertedCity.name] = convertedCity
+        monitor.updateCity(convertedCity)
     }
 
     override fun onCityUpdated(city: FBCity) {
         val convertedCity = city.toCity()
         _cities.remove(convertedCity.name)
         _cities[convertedCity.name] = convertedCity
+        monitor.updateCity(convertedCity)
     }
 
     override fun onCityRemoved(city: FBCity) {
         _cities.remove(city.name)
+        monitor.cancelCity(city.toCity())
     }
 
     private var _page = mutableStateOf<Route>(Route.Home)

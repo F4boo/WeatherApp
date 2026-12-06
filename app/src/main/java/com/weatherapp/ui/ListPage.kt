@@ -29,6 +29,8 @@ import com.weatherapp.model.City
 import com.weatherapp.model.Weather
 import com.weatherapp.viewmodel.MainViewModel
 import com.weatherapp.ui.nav.Route
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 
 @Composable
 fun ListPage(
@@ -90,10 +92,22 @@ fun CityItem(
         Spacer(modifier = Modifier.size(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = city.name,
-                fontSize = 24.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = city.name,
+                    fontSize = 24.sp
+                )
+
+                Icon(
+                    imageVector = if (city.monitored)
+                        Icons.Filled.Notifications
+                    else
+                        Icons.Outlined.Notifications,
+                    contentDescription = "Monitorada?"
+                )
+            }
 
             Text(
                 text = if (weather == Weather.LOADING) {

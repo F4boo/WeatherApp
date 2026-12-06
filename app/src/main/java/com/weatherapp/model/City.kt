@@ -5,5 +5,6 @@ import com.google.android.gms.maps.model.LatLng
 
 data class City(
     val name: String,
-    var location: LatLng? = null
+    var location: LatLng? = null,
+    val monitored: Boolean = false
 )

@@ -1,6 +1,10 @@
 
 package com.weatherapp
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,12 +22,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.content.ContextCompat
+import androidx.core.util.Consumer
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -32,6 +39,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.weatherapp.api.WeatherService
 import com.weatherapp.db.fb.FBDatabase
+import com.weatherapp.monitor.ForecastMonitor
 import com.weatherapp.theme.WeatherAppTheme
 import com.weatherapp.ui.CityDialog
 import com.weatherapp.ui.CityDialogViewModel
@@ -50,6 +58,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
+
             val fbDB = remember {
                 FBDatabase()
             }
@@ -58,9 +67,26 @@ class MainActivity : ComponentActivity() {
                 WeatherService(this@MainActivity)
             }
 
+            val monitor = remember {
+                ForecastMonitor(this@MainActivity)
+            }
+
             val viewModel: MainViewModel = viewModel(
-                factory = MainViewModelFactory(fbDB, service)
+                factory = MainViewModelFactory(fbDB, service, monitor)
             )
+
+            DisposableEffect(Unit) {
+                val listener = Consumer<Intent> { intent ->
+                    viewModel.city = intent.getStringExtra("city")
+                    viewModel.page = Route.Home
+                }
+
+                addOnNewIntentListener(listener)
+
+                onDispose {
+                    removeOnNewIntentListener(listener)
+                }
+            }
 
             val dialogViewModel: CityDialogViewModel = viewModel(
                 factory = CityDialogViewModelFactory(service)
@@ -72,16 +98,56 @@ class MainActivity : ComponentActivity() {
             val showButton =
                 currentRoute.value?.destination?.hasRoute(Route.List::class) == true
 
-            val launcher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.RequestPermission(),
-                onResult = {}
-            )
+            val notificationLauncher =
+                rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission(),
+                    onResult = {}
+                )
+
+            val requestNotificationPermission = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    if (
+                        ContextCompat.checkSelfPermission(
+                            this@MainActivity,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationLauncher.launch(
+                            Manifest.permission.POST_NOTIFICATIONS
+                        )
+                    }
+                }
+            }
+
+            val locationLauncher =
+                rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission(),
+                    onResult = {
+                        requestNotificationPermission()
+                    }
+                )
+
+            LaunchedEffect(Unit) {
+                if (
+                    ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.ACCESS_FINE_LOCATION
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    locationLauncher.launch(
+                        Manifest.permission.ACCESS_FINE_LOCATION
+                    )
+                } else {
+                    requestNotificationPermission()
+                }
+            }
 
             var showDialog by remember {
                 mutableStateOf(false)
             }
 
             WeatherAppTheme {
+
                 if (showDialog) {
                     CityDialog(
                         onDismiss = {
@@ -150,9 +216,6 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier.padding(innerPadding)
                     ) {
-                        launcher.launch(
-                            android.Manifest.permission.ACCESS_FINE_LOCATION
-                        )
 
                         MainNavHost(
                             navController = navController,
@@ -177,3 +240,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+

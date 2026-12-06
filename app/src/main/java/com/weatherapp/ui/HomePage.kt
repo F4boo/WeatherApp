@@ -23,12 +23,16 @@ import com.weatherapp.R
 import com.weatherapp.model.Forecast
 import com.weatherapp.viewmodel.MainViewModel
 import java.text.DecimalFormat
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 
 @Composable
 fun HomePage(
     modifier: Modifier = Modifier,
     viewModel: MainViewModel
 ) {
+    val selectedCity = viewModel.cities.find { it.name == viewModel.city }
     Column {
         if (viewModel.city == null) {
             Column(
@@ -58,10 +62,31 @@ fun HomePage(
                 Column {
                     Spacer(modifier = Modifier.size(12.dp))
 
-                    Text(
-                        text = viewModel.city ?: "Selecione uma cidade...",
-                        fontSize = 28.sp
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = viewModel.city ?: "Selecione uma cidade...",
+                            fontSize = 28.sp
+                        )
+
+                        Icon(
+                            imageVector = if (selectedCity?.monitored == true)
+                                Icons.Filled.Notifications
+                            else
+                                Icons.Outlined.Notifications,
+                            contentDescription = "Monitorada?",
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clickable {
+                                    selectedCity?.let { city ->
+                                        viewModel.update(
+                                            city = city.copy(monitored = !city.monitored)
+                                        )
+                                    }
+                                }
+                        )
+                    }
 
                     viewModel.city?.let { name ->
                         val weather = viewModel.weather(name)
