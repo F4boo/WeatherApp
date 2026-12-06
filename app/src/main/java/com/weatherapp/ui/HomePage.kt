@@ -1,5 +1,4 @@
 
-
 package com.weatherapp.ui
 
 import androidx.compose.foundation.background
@@ -8,21 +7,22 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.weatherapp.R
 import com.weatherapp.model.Forecast
 import com.weatherapp.viewmodel.MainViewModel
 import java.text.DecimalFormat
-import androidx.compose.ui.unit.dp
 
 @Composable
 fun HomePage(
@@ -48,14 +48,15 @@ fun HomePage(
             }
         } else {
             Row {
-                Icon(
-                    imageVector = Icons.Filled.AccountBox,
-                    contentDescription = "Localized description",
-                    modifier = modifier.size(150.dp)
+                AsyncImage(
+                    model = viewModel.weather(viewModel.city!!).imgUrl,
+                    modifier = modifier.size(140.dp),
+                    error = painterResource(id = R.drawable.loading),
+                    contentDescription = "Imagem"
                 )
 
                 Column {
-                    Spacer(modifier = modifier.size(12.dp))
+                    Spacer(modifier = Modifier.size(12.dp))
 
                     Text(
                         text = viewModel.city ?: "Selecione uma cidade...",
@@ -65,14 +66,14 @@ fun HomePage(
                     viewModel.city?.let { name ->
                         val weather = viewModel.weather(name)
 
-                        Spacer(modifier = modifier.size(12.dp))
+                        Spacer(modifier = Modifier.size(12.dp))
 
                         Text(
                             text = weather.desc,
                             fontSize = 22.sp
                         )
 
-                        Spacer(modifier = modifier.size(12.dp))
+                        Spacer(modifier = Modifier.size(12.dp))
 
                         Text(
                             text = "Temp: " + weather.temp + "℃",
@@ -113,40 +114,38 @@ fun ForecastItem(
             .clickable(onClick = { onClick(forecast) }),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = Icons.Filled.LocationOn,
-            contentDescription = "Localized description",
-            modifier = modifier.size(48.dp)
+        AsyncImage(
+            model = forecast.imgUrl,
+            modifier = Modifier.size(70.dp),
+            error = painterResource(id = R.drawable.loading),
+            contentDescription = "Imagem"
         )
 
-        Spacer(modifier = modifier.size(16.dp))
+        Spacer(modifier = Modifier.size(16.dp))
 
         Column {
             Text(
-                modifier = modifier,
+                modifier = Modifier,
                 text = forecast.weather,
                 fontSize = 24.sp
             )
 
             Row {
                 Text(
-                    modifier = modifier,
                     text = forecast.date,
                     fontSize = 20.sp
                 )
 
-                Spacer(modifier = modifier.size(12.dp))
+                Spacer(modifier = Modifier.size(12.dp))
 
                 Text(
-                    modifier = modifier,
                     text = "Min: $tempMin℃",
                     fontSize = 16.sp
                 )
 
-                Spacer(modifier = modifier.size(12.dp))
+                Spacer(modifier = Modifier.size(12.dp))
 
                 Text(
-                    modifier = modifier,
                     text = "Max: $tempMax℃",
                     fontSize = 16.sp
                 )

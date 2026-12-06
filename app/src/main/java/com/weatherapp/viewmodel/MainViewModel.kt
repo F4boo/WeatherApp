@@ -89,6 +89,17 @@ class MainViewModel(
         service.getWeather(name) { apiWeather ->
             apiWeather?.let {
                 _weather[name] = it.toWeather()
+                loadBitmap(name)
+            }
+        }
+    }
+
+    private fun loadBitmap(name: String) {
+        val weather = _weather[name] ?: return
+
+        service.getBitmap(weather.imgUrl) { bitmap ->
+            if (bitmap != null) {
+                _weather[name] = weather.copy(bitmap = bitmap)
             }
         }
     }
@@ -138,3 +149,4 @@ class MainViewModel(
             _page.value = tmp
         }
 }
+

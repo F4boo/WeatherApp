@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val service = remember {
-                WeatherService()
+                WeatherService(this@MainActivity)
             }
 
             val viewModel: MainViewModel = viewModel(
