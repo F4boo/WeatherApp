@@ -14,30 +14,46 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.weatherapp.R
 import com.weatherapp.model.City
 import com.weatherapp.model.Weather
 import com.weatherapp.viewmodel.MainViewModel
 import com.weatherapp.ui.nav.Route
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.outlined.Notifications
 
 @Composable
 fun ListPage(
     modifier: Modifier = Modifier,
     viewModel: MainViewModel
 ) {
-    val cityList = viewModel.cities
+    val cityMap = viewModel.cities
+        .collectAsStateWithLifecycle(emptyMap())
+        .value
+
+    val weatherMap = viewModel.weather
+        .collectAsStateWithLifecycle(emptyMap())
+        .value
+
+    val cityList = cityMap.values.toList().sortedBy { it.name }
+
+    LaunchedEffect(cityList) {
+        cityList.forEach { city ->
+            viewModel.loadWeather(city.name)
+        }
+    }
 
     LazyColumn(
         modifier = modifier
@@ -47,7 +63,7 @@ fun ListPage(
         items(cityList, key = { it.name }) { city ->
             CityItem(
                 city = city,
-                weather = viewModel.weather(city.name),
+                weather = weatherMap[city.name] ?: Weather.LOADING,
                 onClose = {
                     viewModel.remove(city)
                 },
@@ -110,10 +126,10 @@ fun CityItem(
             }
 
             Text(
-                text = if (weather == Weather.LOADING) {
-                    "Carregando clima..."
-                } else {
-                    weather.desc
+                text = when (weather) {
+                    Weather.LOADING -> "Carregando clima..."
+                    Weather.ERROR -> "Erro ao carregar clima"
+                    else -> weather.desc
                 },
                 fontSize = 16.sp
             )

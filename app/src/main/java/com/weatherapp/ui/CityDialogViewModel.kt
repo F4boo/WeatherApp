@@ -1,54 +1,77 @@
 
 package com.weatherapp.ui
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.google.android.gms.maps.model.LatLng
 import com.weatherapp.api.WeatherService
 import com.weatherapp.model.City
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
+@OptIn(FlowPreview::class)
 class CityDialogViewModel(
     private val service: WeatherService
 ) : ViewModel() {
 
-    var query by mutableStateOf("")
-        private set
+    private val _query = MutableStateFlow("")
 
-    var suggestions by mutableStateOf<List<City>>(emptyList())
-        private set
+    val query = _query.asStateFlow()
 
-    fun onQueryChanged(value: String) {
-        query = value
+    private val _suggestions =
+        MutableStateFlow<List<City>>(emptyList())
 
-        if (value.length < 3) {
-            suggestions = emptyList()
-            return
-        }
+    val suggestions = _suggestions.asStateFlow()
 
-        service.cancelAll()
-
-        service.search(query) { list ->
-            suggestions = list?.mapNotNull { location ->
-                val name = location.name
-                val lat = location.lat
-                val lon = location.lon
-
-                if (name != null && lat != null && lon != null) {
-                    City(
-                        name = name,
-                        location = LatLng(lat, lon)
-                    )
-                } else {
-                    null
+    init {
+        viewModelScope.launch {
+            _query
+                .debounce(400.milliseconds)
+                .distinctUntilChanged()
+                .mapLatest { value ->
+                    if (value.length < 3) {
+                        emptyList()
+                    } else {
+                        searchCities(value)
+                    }
                 }
-            } ?: emptyList()
+                .collect { result ->
+                    _suggestions.value = result
+                }
         }
     }
 
-    fun clearQuery() {
-        query = ""
-        suggestions = emptyList()
+    private suspend fun searchCities(query: String): List<City> {
+        val locations = service.search(query) ?: return emptyList()
+
+        return locations.mapNotNull { location ->
+            val name = location.name
+            val lat = location.lat
+            val lon = location.lon
+
+            if (name != null && lat != null && lon != null) {
+                City(
+                    name = name,
+                    location = LatLng(lat, lon)
+                )
+            } else {
+                null
+            }
+        }
+    }
+
+    fun changeQuery(value: String) {
+        _query.value = value
+    }
+
+    fun reset() {
+        _query.value = ""
+        _suggestions.value = emptyList()
     }
 }

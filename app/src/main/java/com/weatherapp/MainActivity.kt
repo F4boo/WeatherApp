@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.util.Consumer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -87,6 +88,8 @@ class MainActivity : ComponentActivity() {
             val viewModel: MainViewModel = viewModel(
                 factory = MainViewModelFactory(repo, service, monitor)
             )
+
+            val user by viewModel.user.collectAsStateWithLifecycle(null)
 
             DisposableEffect(Unit) {
                 val listener = Consumer<Intent> { intent ->
@@ -180,7 +183,7 @@ class MainActivity : ComponentActivity() {
                     topBar = {
                         TopAppBar(
                             title = {
-                                Text("Bem-vindo/a ${viewModel.user?.name ?: ""}!")
+                                Text("Bem-vindo/a ${user?.name ?: ""}!")
                             },
                             actions = {
                                 IconButton(
@@ -213,7 +216,6 @@ class MainActivity : ComponentActivity() {
                         if (showButton) {
                             FloatingActionButton(
                                 onClick = {
-                                    dialogViewModel.clearQuery()
                                     showDialog = true
                                 }
                             ) {
@@ -253,5 +255,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
 
 

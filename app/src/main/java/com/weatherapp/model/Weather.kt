@@ -1,3 +1,4 @@
+
 package com.weatherapp.model
 
 import android.graphics.Bitmap
@@ -17,5 +18,14 @@ data class Weather(
             imgUrl = "LOADING",
             bitmap = null
         )
+
+        val ERROR = Weather(
+            date = "ERROR",
+            desc = "ERROR",
+            temp = -999.0,
+            imgUrl = "ERROR",
+            bitmap = null
+        )
     }
 }
+

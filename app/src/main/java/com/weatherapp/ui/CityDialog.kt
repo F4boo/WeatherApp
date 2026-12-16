@@ -22,10 +22,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun CityDialog(
@@ -33,6 +36,13 @@ fun CityDialog(
     onConfirm: (city: String) -> Unit,
     viewModel: CityDialogViewModel
 ) {
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.reset()
+    }
+
     Dialog(
         onDismissRequest = {
             onDismiss()
@@ -67,17 +77,15 @@ fun CityDialog(
                     label = {
                         Text(text = "Nome da cidade")
                     },
-                    value = viewModel.query,
-                    onValueChange = {
-                        viewModel.onQueryChanged(it)
-                    }
+                    value = query,
+                    onValueChange = viewModel::changeQuery
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                if (viewModel.query.length < 3) {
+                if (query.length < 3) {
                     Text(text = "Digite pelo menos 3 caracteres.")
-                } else if (viewModel.suggestions.isEmpty()) {
+                } else if (suggestions.isEmpty()) {
                     Text(text = "Nenhuma cidade encontrada.")
                 } else {
                     LazyColumn(
@@ -85,7 +93,7 @@ fun CityDialog(
                             .fillMaxWidth()
                             .heightIn(max = 200.dp)
                     ) {
-                        items(viewModel.suggestions) { city ->
+                        items(suggestions) { city ->
                             ListItem(
                                 headlineContent = {
                                     Text(text = city.name)
@@ -102,9 +110,9 @@ fun CityDialog(
 
                 Button(
                     onClick = {
-                        onConfirm(viewModel.query)
+                        onConfirm(query)
                     },
-                    enabled = viewModel.query.isNotBlank(),
+                    enabled = query.isNotBlank(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
