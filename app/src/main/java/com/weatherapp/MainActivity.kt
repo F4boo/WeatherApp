@@ -39,7 +39,9 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.weatherapp.api.WeatherService
 import com.weatherapp.db.fb.FBDatabase
+import com.weatherapp.db.local.LocalDatabase
 import com.weatherapp.monitor.ForecastMonitor
+import com.weatherapp.repo.Repository
 import com.weatherapp.theme.WeatherAppTheme
 import com.weatherapp.ui.CityDialog
 import com.weatherapp.ui.CityDialogViewModel
@@ -63,6 +65,17 @@ class MainActivity : ComponentActivity() {
                 FBDatabase()
             }
 
+            val localDB = remember {
+                LocalDatabase(
+                    context = this@MainActivity,
+                    databaseName = Firebase.auth.currentUser!!.uid
+                )
+            }
+
+            val repo = remember {
+                Repository(fbDB, localDB)
+            }
+
             val service = remember {
                 WeatherService(this@MainActivity)
             }
@@ -72,7 +85,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val viewModel: MainViewModel = viewModel(
-                factory = MainViewModelFactory(fbDB, service, monitor)
+                factory = MainViewModelFactory(repo, service, monitor)
             )
 
             DisposableEffect(Unit) {
@@ -240,4 +253,5 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
 

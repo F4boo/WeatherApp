@@ -8,22 +8,19 @@ import com.google.android.gms.maps.model.LatLng
 import com.weatherapp.api.WeatherService
 import com.weatherapp.api.toWeather
 import com.weatherapp.api.toForecast
-import com.weatherapp.db.fb.FBDatabase
-import com.weatherapp.db.fb.FBCity
-import com.weatherapp.db.fb.FBUser
-import com.weatherapp.db.fb.toFBCity
 import com.weatherapp.model.City
 import com.weatherapp.model.User
 import com.weatherapp.model.Weather
 import com.weatherapp.model.Forecast
 import com.weatherapp.monitor.ForecastMonitor
+import com.weatherapp.repo.Repository
 import com.weatherapp.ui.nav.Route
 
 class MainViewModel(
-    private val db: FBDatabase,
+    private val repo: Repository,
     private val service: WeatherService,
     private val monitor: ForecastMonitor
-) : ViewModel(), FBDatabase.Listener {
+) : ViewModel(), Repository.Listener {
 
     private val _cities = mutableStateMapOf<String, City>()
 
@@ -49,15 +46,15 @@ class MainViewModel(
         }
 
     init {
-        db.setListener(this)
+        repo.setListener(this)
     }
 
     fun remove(city: City) {
-        db.remove(city.toFBCity())
+        repo.remove(city)
     }
 
     fun update(city: City) {
-        db.update(city.toFBCity())
+        repo.update(city)
     }
 
     fun addCity(name: String) {
@@ -67,7 +64,7 @@ class MainViewModel(
                     name = name,
                     location = LatLng(lat, lng)
                 )
-                db.add(city.toFBCity())
+                repo.add(city)
             }
         }
     }
@@ -79,7 +76,7 @@ class MainViewModel(
                     name = name,
                     location = location
                 )
-                db.add(city.toFBCity())
+                repo.add(city)
             }
         }
     }
@@ -125,30 +122,28 @@ class MainViewModel(
         }
     }
 
-    override fun onUserLoaded(user: FBUser) {
-        _user.value = user.toUser()
+    override fun onUserLoaded(user: User) {
+        _user.value = user
     }
 
     override fun onUserSignOut() {
         monitor.cancelAll()
     }
 
-    override fun onCityAdded(city: FBCity) {
-        val convertedCity = city.toCity()
-        _cities[convertedCity.name] = convertedCity
-        monitor.updateCity(convertedCity)
+    override fun onCityAdded(city: City) {
+        _cities[city.name] = city
+        monitor.updateCity(city)
     }
 
-    override fun onCityUpdated(city: FBCity) {
-        val convertedCity = city.toCity()
-        _cities.remove(convertedCity.name)
-        _cities[convertedCity.name] = convertedCity
-        monitor.updateCity(convertedCity)
-    }
-
-    override fun onCityRemoved(city: FBCity) {
+    override fun onCityUpdated(city: City) {
         _cities.remove(city.name)
-        monitor.cancelCity(city.toCity())
+        _cities[city.name] = city
+        monitor.updateCity(city)
+    }
+
+    override fun onCityRemoved(city: City) {
+        _cities.remove(city.name)
+        monitor.cancelCity(city)
     }
 
     private var _page = mutableStateOf<Route>(Route.Home)
